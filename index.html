@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qmCTQEQx4FFjVh9rj1rOTaVi1cJLLIS3x1X7efH58EQ='; style-src 'sha256-qNw3iFjtJKu8Sv0TDOuwbOCh8Dxe29ojTZNuy74Wz6E='; img-src data:; connect-src https://ethereum-rpc.publicnode.com https://eth.drpc.org https://eth.llamarpc.com https://eth.api.onfinality.io; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learned Flight</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230e0f14'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23ff8c42'/%3E%3C/svg%3E">
+<meta name="description" content="Learned Flight: 106 flights flown on Ethereum by one small trained neural network. View every token, and mint.">
+<style>
+  :root {
+    --paper: #f4f1ea; --ink: #141414; --page: #ebe7dd; --line: #cfc9bb; --soft: #6b665c;
+    --ok: #1f6b3a; --warn: #8a5a00; --bad: #9b1c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #141414; --ink-on-page: #f4f1ea; --line: #3a3833; --soft: #a39d90; --ok: #7fd29a; --warn: #e6b450; --bad: #f08a8a; }
+  }
+  :root[data-theme="dark"] { --page: #141414; --ink-on-page: #f4f1ea; --line: #3a3833; --soft: #a39d90; --ok: #7fd29a; --warn: #e6b450; --bad: #f08a8a; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink-on-page, var(--ink));
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  a { color: inherit; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  header { padding: 44px 0 20px; }
+  h1 { font-size: clamp(40px, 9vw, 76px); line-height: 1; margin: 0 0 10px; letter-spacing: -0.03em; font-weight: 650; }
+  .lede { max-width: 46ch; color: var(--soft); margin: 0; font-size: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 22px 0 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .facts div { min-width: 96px; }
+  .facts b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .facts span { font-size: 13px; color: var(--soft); }
+  h2 { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; margin: 44px 0 14px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .frame { background: #0e0f14; border: 1px solid var(--line); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+  .frame img { width: 100%; height: 100%; display: block; }
+  .frame .note { color: #a39d90; font-size: 14px; padding: 16px; text-align: center; }
+  p.small, .small { font-size: 14px; color: var(--soft); }
+  .panel { border: 1px solid var(--line); padding: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button {
+    font: inherit; font-weight: 600; padding: 12px 18px; border: 1px solid var(--ink-on-page, var(--ink));
+    background: var(--ink-on-page, var(--ink)); color: var(--page); cursor: pointer; border-radius: 0;
+  }
+  button.ghost { background: transparent; color: inherit; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .cell.unminted:disabled { opacity: 1; }
+  button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button:focus-visible, :root:not([data-theme="light"]) a:focus-visible, :root:not([data-theme="light"]) .cell:focus-visible { outline-color: #93c5fd; } }
+  :root[data-theme="dark"] button:focus-visible, :root[data-theme="dark"] a:focus-visible, :root[data-theme="dark"] .cell:focus-visible { outline-color: #93c5fd; }
+  .top { display: flex; justify-content: flex-end; margin: 0 0 18px; }
+  .top button { padding: 8px 12px; font-size: 14px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mt { margin-top: 14px; }
+  .grow { flex: 1; }
+  code.hash { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .status p { margin: 0 0 8px; }
+  .status button { padding: 8px 12px; font-size: 14px; margin-top: 4px; }
+  .choices { display: grid; gap: 8px; margin: 12px 0; }
+  .choices button { text-align: left; }
+  .status { margin: 14px 0 0; font-size: 15px; min-height: 1.5em; overflow-wrap: anywhere; }
+  .status.ok { color: var(--ok); } .status.warn { color: var(--warn); } .status.bad { color: var(--bad); }
+  .who { font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+  ul.plain { margin: 12px 0 0; padding-left: 18px; font-size: 14px; color: var(--soft); }
+  ul.plain li { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  @media (max-width: 480px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } }
+  .cell { position: relative; background: #0e0f14; border: 1px solid var(--line); aspect-ratio: 1; padding: 0; color: #f4f1ea; display: block; width: 100%; cursor: pointer; overflow: hidden; }
+  .cell img { width: 100%; height: 100%; display: block; }
+  .cell .n { position: absolute; left: 5px; bottom: 3px; font-size: 12px; color: #cfc9bb; background: rgba(14,15,20,0.8); padding: 0 3px; }
+  .cell .tag { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: #a39d90; text-align: center; padding: 6px; font-weight: 400; }
+  .cell.unminted { background: transparent; border-style: dashed; cursor: default; }
+  .cell.unminted .n { background: transparent; color: var(--soft); }
+  .cell.unminted .tag { color: var(--soft); }
+  dialog { border: 1px solid var(--line); padding: 0; width: min(560px, calc(100vw - 24px)); background: var(--page); color: var(--ink-on-page, var(--ink)); }
+  dialog::backdrop { background: rgba(0,0,0,0.6); }
+  dialog .in { padding: 18px; }
+  dialog h3 { margin: 0 0 12px; font-size: 20px; }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 14px 0; font-size: 14px; }
+  dt { color: var(--soft); } dd { margin: 0; overflow-wrap: anywhere; }
+  .prose { max-width: 68ch; }
+  .prose p { margin: 0 0 12px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li { border: 1px solid var(--line); padding: 16px 16px 14px; counter-increment: step; }
+  .steps li::before { content: counter(step, decimal-leading-zero); display: block; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--soft); margin-bottom: 10px; }
+  .steps h3 { margin: 0 0 6px; font-size: 17px; }
+  .steps p { margin: 0; font-size: 15px; color: var(--soft); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 6px; font-size: 14px; }
+  .flow .box { border: 1px solid var(--line); padding: 10px 12px; background: var(--paper); color: #141414; }
+  .flow .box b { display: block; font-size: 15px; }
+  .flow .box span { color: #6b665c; }
+  .flow .op { font: 600 18px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--soft); }
+  table.plainly { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 0; }
+  table.plainly th, table.plainly td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid var(--line); }
+  table.plainly th { width: 34%; font-weight: 600; }
+  table.plainly td { color: var(--soft); }
+  @media (max-width: 600px) { table.plainly th, table.plainly td { display: block; width: auto; padding: 8px 0 0; border-top: 0; } table.plainly tr { display: block; border-top: 1px solid var(--line); padding: 2px 0 10px; } }
+  ol.limits { margin: 0; padding-left: 22px; max-width: 68ch; }
+  ol.limits li { margin: 0 0 10px; }
+  ol.limits li span { color: var(--soft); }
+  footer { margin: 56px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+  footer p { margin: 6px 0; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="top"><button id="b-theme" type="button" class="ghost">Dark mode</button></div>
+  <h1>Learned Flight</h1>
+  <p class="lede">One hundred and six flights. A small neural network of 106 trained weights lives in an Ethereum contract. It steers a flock of 32 to a destination, round two circles that are never drawn, and the contract draws every path, coloured by speed.</p>
+  <div class="facts">
+    <div><b id="f-minted">–</b><span>minted of 106</span></div>
+    <div><b id="f-revealed">–</b><span>revealed</span></div>
+    <div><b id="f-price">–</b><span>price per mint</span></div>
+    <div><b id="f-left">–</b><span>left to mint</span></div>
+  </div>
+  <p class="small" id="s-stale" role="status" aria-live="polite"></p>
+</header>
+
+<main>
+<section class="two" aria-labelledby="h-shared">
+  <div>
+    <h2 id="h-shared">The latest flight</h2>
+    <div class="frame" id="shared"><span class="note">Reading from Ethereum…</span></div>
+    <p class="small" id="s-latest">The most recently revealed token.</p>
+  </div>
+
+  <div>
+    <h2 id="h-mint">Mint</h2>
+    <div class="panel">
+      <div class="row">
+        <button id="b-connect" type="button">Connect wallet</button>
+        <button id="b-mint" type="button" disabled aria-describedby="s-why">Mint</button>
+      </div>
+      <p class="who" id="who" role="status" aria-live="polite"></p>
+      <p class="small" id="s-why"></p>
+      <div class="status" id="s-mint"></div>
+      <p class="sr" id="live" role="alert"></p>
+      <ul class="plain">
+        <li>One token per mint, for 0.2 ETH, paid to the contract. Before you approve, check in your wallet that the payment is going to the contract address shown at the bottom of this page.</li>
+        <li>A new token has no flight yet. Its flight comes from the hash of the block after the mint, so a buyer cannot see or choose it while minting. The limits of this are set out under <a href="#h-fair">Fairness</a> below.</li>
+        <li>After a block or two, press Reveal. Anyone may reveal, for any token, and it costs only gas. Do it within a day: a token that nobody reveals for about 27 hours is given a new block and a different flight.</li>
+        <li>Once a token is revealed, nobody can change it. The price and the supply cannot be changed either.</li>
+      </ul>
+      <div class="row mt">
+        <button id="b-reveal" type="button" class="ghost" disabled>Reveal waiting tokens</button>
+      </div>
+      <div class="status" id="s-reveal" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-tokens">
+  <h2 id="h-tokens">The tokens</h2>
+  <p class="small" id="s-load" role="status" aria-live="polite">Reading from Ethereum…</p>
+  <noscript><p>This page needs JavaScript to read the tokens from Ethereum and to mint.</p></noscript>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section aria-labelledby="h-how">
+  <h2 id="h-how">How it works</h2>
+  <ol class="steps" role="list">
+    <li><h3>One network, trained</h3><p>The model is a small neural network: 10 inputs, 8 hidden units, 2 outputs, 106 whole-number weights. It was trained off-chain, by trial and selection, to keep a flock together, moving and on course. The trained weights were then written into the contract.</p></li>
+    <li><h3>Thirty-two flyers share it</h3><p>Every flyer runs the same network on what it can sense: the centre of the flock, its nearest neighbour, its own velocity, the destination, and the nearer of two circles. The network answers with a push, and the flyer moves. This is repeated for 64 steps.</p></li>
+    <li><h3>A token is one flight</h3><p>Every token flies the same network. A token's seed only sets where the flock starts, its first heading, the destination and the two circles. The circles are never drawn: you see them only in how the paths bend. Each path is coloured by speed, from blue when slow to yellow when fast.</p></li>
+    <li><h3>All of it is on Ethereum</h3><p>The weights, the network, the flying and the drawing are in the contract. There is no server and no image file. If this website disappeared, every flight could still be read from the chain.</p></li>
+  </ol>
+  <div class="flow" role="img" aria-label="Diagram. A token's seed sets the start, heading, destination and two circles. The one trained network of 106 weights then steers 32 flyers for 64 steps, and their paths are the token's flight.">
+    <div class="box"><b>A token's seed</b><span>start, heading, destination, two circles</span></div><span class="op">+</span>
+    <div class="box"><b>One trained network</b><span>106 weights, the same for all</span></div><span class="op">&rarr;</span>
+    <div class="box"><b>32 flyers, 64 steps</b><span>each steered by the network</span></div><span class="op">&rarr;</span>
+    <div class="box"><b>The flight</b><span>every path, coloured by speed</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-fed">
+  <h2 id="h-fed">Why "Learned"</h2>
+  <div class="prose">
+    <p>Nobody wrote the rules these flyers follow. The network began as random numbers that flew badly, and was improved over many rounds by keeping the versions whose flocks stayed together, kept moving, reached the destination and stayed out of the circles. What it does now it learnt in that process.</p>
+    <p>We say plainly what that does and does not mean. The training happened off-chain, once, before deployment; nothing learns on Ethereum, and the weights can never change. The network is very small and it is not perfect: in testing, flyers were inside a circle about 4% of the time, and in roughly a quarter of flights a path runs along the edge of the picture.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-where">
+  <h2 id="h-where">Where it sits</h2>
+  <table class="plainly" aria-labelledby="h-where">
+    <tr><th scope="row"><a href="https://www.larvalabs.com/autoglyphs" target="_blank" rel="noopener noreferrer">Autoglyphs</a>, 2019</th><td>The starting point for this kind of work: a generator that lives in the contract and a small fixed supply. Learned Flight keeps that discipline. Its generator is a trained network and a short simulation in place of a written pattern.</td></tr>
+    <tr><th scope="row">Neural networks stored on-chain</th><td>A small number of artworks since about 2021 keep a network's weights and program on Ethereum. One public list of such works is <a href="https://listofaimodelsthatarefullyonchain.com/" target="_blank" rel="noopener noreferrer">listofaimodelsthatarefullyonchain.com</a>. As far as we can tell, most of them draw or write; this one steers.</td></tr>
+    <tr><th scope="row"><a href="https://www.federatedlearning.art" target="_blank" rel="noopener noreferrer">Federation</a>, 2026</th><td>An earlier collection by the same maker. Its networks are set by block hashes and are not trained. Learned Flight's network is trained, and its minting and reveal code is carried over from Federation's contract.</td></tr>
+    <tr><th scope="row">Flocks on-chain</th><td>Flocking drawn by a contract is not new. We are aware of at least one collection, EMBERFLOCK, that describes itself as flocks simulated and drawn by an Ethereum contract. We have not examined its code and do not know how its flocks are steered.</td></tr>
+    <tr><th scope="row">What we claim</th><td>That the weights were trained, that they and the program are in the contract, and that the contract flies and draws every token by itself. We do not claim to be first at anything.</td></tr>
+  </table>
+</section>
+
+<section aria-labelledby="h-fair">
+  <h2 id="h-fair">Fairness, stated plainly</h2>
+  <div class="prose">
+    <p>A token's flight comes from the hash of the block after it was minted, which does not exist at the moment of minting. That keeps a buyer from choosing. It has four limits, and they are set out in the contract's source code:</p>
+  </div>
+  <ol class="limits">
+    <li>Whoever builds the block after a mint could try different blocks until the hash suits them. <span>This takes a block builder, not an ordinary buyer.</span></li>
+    <li>A minted token's flight can be worked out by anyone one block later, before it is revealed. <span>So an unrevealed token is not a mystery to someone who does the sums. The contract's own render function will draw the flight for any seed.</span></li>
+    <li>If nobody at all reveals a token for about 27 hours, it is given a new starting block and a different flight. <span>Each time this happens the contract records it publicly as a Reanchored event, and anyone can prevent it by pressing Reveal.</span></li>
+    <li>This contract's deployer could have deployed it several times and kept the version whose founder tokens they preferred. <span>Nothing on-chain links a discarded deployment to this one, so this cannot be checked.</span></li>
+  </ol>
+  <div class="prose mt">
+    <p>What nobody can do, the owner included: change the price, the supply, a revealed flight or any weight. The owner can withdraw the mint proceeds and hand ownership to another address, and nothing else. Ten of the 106 tokens went to the founder at deployment. There is no limit on how many tokens one address may mint.</p>
+    <p class="small">A mint cannot be undone or refunded by this page or by the contract. This page is a way to use the contract, not advice to buy.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Contract <a id="a-contract" class="mono" target="_blank" rel="noopener noreferrer"></a> on Ethereum mainnet.</p>
+  <p>Every flight on this page is drawn in your browser from the token's seed, which is read from the contract and must be reported identically by two different public nodes. The flying and drawing rule here is a copy of the contract's, and the page tests its copy against known flights before showing anything. The contract draws the same picture itself (flightOf). There are no image files.</p>
+  <p>To read Ethereum, this page sends requests from your browser to four public nodes (publicnode.com, drpc.org, llamarpc.com, onfinality.io). They see your IP address and which tokens you scroll to or open. Your wallet address is not sent to them. If you mint or reveal, the page may ask them about that transaction's hash, which is publicly linked to your address. The page uses no cookies or analytics; it keeps at most two things in your browser: your light or dark choice if you use the switch, and a note of a mint in progress until its result is known or you tell the page to forget it.</p>
+  <p>Tokens 1 to 10 were minted to the founder at deployment. Tokens 11 to 106 are minted here.</p>
+</footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="d-title">
+  <div class="in">
+    <h3 id="d-title"></h3>
+    <div class="frame" id="d-frame"></div>
+    <dl>
+      <dt>Owner</dt><dd class="mono" id="d-owner">…</dd>
+      <dt>Seed</dt><dd class="mono" id="d-seed">…</dd>
+    </dl>
+    <div class="row">
+      <a id="d-link" target="_blank" rel="noopener noreferrer">View on Etherscan</a>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="d-close">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-wallet" aria-labelledby="w-title">
+  <div class="in">
+    <h3 id="w-title">Choose a wallet</h3>
+    <p class="small">More than one wallet is available in this browser. Choose the one to connect. Nothing is sent by choosing.</p>
+    <div class="choices" id="w-list"></div>
+    <div class="row"><span class="grow"></span><button type="button" class="ghost" id="w-cancel">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-forget" aria-labelledby="g-title">
+  <div class="in">
+    <h3 id="g-title">Forget this mint?</h3>
+    <p>Only forget it if your wallet or Etherscan shows the transaction failed, was cancelled or was never sent. If it is still pending, cancel it in your wallet first. If your wallet still shows a request from this page waiting for approval, reject it first.</p>
+    <p class="small">If you forget a mint that later goes through and then mint again, you will have paid twice.</p>
+    <div class="row"><button type="button" id="g-yes">Yes, forget it</button><button type="button" class="ghost" id="g-no">Keep waiting</button></div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var CANONICAL = "https://www.learnedflight.com";   // the page's own address, once it is hosted
+  if (window.top !== window.self) { document.body.textContent = "For your safety this page does not run inside another page. Open " + (CANONICAL || "its own address") + " directly."; return; }
+  var $ = function (id) { return document.getElementById(id); };
+  if (typeof BigInt !== "function" || typeof fetch !== "function" || typeof AbortController !== "function" || !window.HTMLDialogElement || !window.crypto || !window.crypto.getRandomValues) {
+    $("s-load").textContent = "This browser is too old to read Ethereum safely. Please open this page in a current browser."; return;
+  }
+
+  // ---- The one contract this page talks to. Nothing in the address bar can change it. ----
+  var ADDR = "0x9fa4c2D31CBC7Cd286aE7033Ec23873486dFaCae";
+  var EXPLORER = "https://etherscan.io";
+  // Public nodes, used only for READING. An answer counts only when two of them agree.
+  var RPCS = [
+    "https://ethereum-rpc.publicnode.com",
+    "https://eth.drpc.org",
+    "https://eth.llamarpc.com",
+    "https://eth.api.onfinality.io/public"
+  ];
+  var MAX = 106, FOUNDERS = 10, PRICE = 200000000000000000n;   // 0.2 ETH, fixed in the contract
+  var SEL = {
+    totalSupply: "0x18160ddd", revealed: "0x51830227", price: "0xa035b1fe", ownerOf: "0x6352211e",
+    seedOf: "0x82829f74", anchorOf: "0x01f0c3d4",
+    mint: "0x1249c58b", reveal: "0xa475b5dd"
+  };
+  var T_REVEALED = "0x7d69e344e8948ee2d0ae2411f140ed9d811e9281db0368d2f77a802d9d8346f5";
+  var T_REANCHORED = "0x884389e32d25fd4cea4467b96c30a64f13132d188a1572a24ee4235ac80d50ba";
+  var VEC = [{"seed":"1","len":56581,"fnv":2551875112},{"seed":"9715261994650295652","len":71727,"fnv":3808530111},{"seed":"18446744073709551615","len":57685,"fnv":3538311116}];   // three seeds with the length and checksum of the SVG the contract draws for them
+
+  // ====================== money-path logic (audited reference) ======================
+  var REF = (function () {
+  var TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+  var ZERO32 = "0x" + "0".repeat(64), MINT = "0x1249c58b", PRICE = 200000000000000000n;   // 0.2 ETH, as price() returns on mainnet
+  function isHash(x) { return typeof x === "string" && /^0x[0-9a-fA-F]{64}$/.test(x); }
+  function isAddr(x) { return typeof x === "string" && /^0x[0-9a-fA-F]{40}$/.test(x); }
+  function isMain(c) { return typeof c === "string" ? /^(0x0*1|1)$/i.test(c) : typeof c === "number" ? c === 1 : typeof c === "bigint" ? c === 1n : false; }
+  function statusOf(s) { if (s === 1 || (typeof s === "string" && /^0x0*1$/i.test(s))) return "ok"; if (s === 0 || (typeof s === "string" && /^0x0+$/i.test(s))) return "bad"; return "odd"; }
+  // One source's view of one transaction. k: "minted" {id, block} | "failed" {block} | "none" (no receipt yet) | "odd" (anything else).
+  function judge(r, hash, account, addr) {
+    try {
+      if (r === null || r === undefined) return { k: "none" };
+      if (typeof r !== "object" || !isHash(r.transactionHash) || r.transactionHash.toLowerCase() !== hash.toLowerCase()) return { k: "odd" };
+      if (typeof r.blockNumber !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(r.blockNumber)) return { k: "odd" };
+      var st = statusOf(r.status), block = r.blockNumber.toLowerCase().replace(/^0x0+(?=.)/, "0x");
+      if (st === "bad") return isAddr(r.from) && r.from.toLowerCase() === account.toLowerCase() && isAddr(r.to) && r.to.toLowerCase() === addr.toLowerCase() ? { k: "failed", block: block } : { k: "odd" };   // a failure counts only for a transaction from this account to this contract
+      if (st !== "ok" || !Array.isArray(r.logs)) return { k: "odd" };
+      var ids = [];
+      for (var i = 0; i < r.logs.length; i++) {
+        var l = r.logs[i];
+        if (!l || typeof l !== "object" || !isAddr(l.address) || l.address.toLowerCase() !== addr.toLowerCase()) continue;
+        var t = l.topics; if (!Array.isArray(t) || t.length !== 4 || !t.every(isHash)) continue;
+        if (t[0].toLowerCase() !== TRANSFER || t[1].toLowerCase() !== ZERO32) continue;                       // a mint: from the zero address
+        if (t[2].toLowerCase() !== "0x" + "0".repeat(24) + account.slice(2).toLowerCase()) continue;          // to the SENDING account
+        var id = BigInt(t[3]); if (id < 11n || id > 106n) return { k: "odd" };
+        ids.push(Number(id));
+      }
+      return ids.length === 1 ? { k: "minted", id: ids[0], block: block } : { k: "odd" };
+    } catch (e) { return { k: "odd" }; }
+  }
+  // Final decision for one round. wallet: verdict from the pinned wallet on chain 1, or null. nodes: verdicts from DIFFERENT public nodes.
+  function decide(wallet, nodes) {
+    if (wallet && (wallet.k === "minted" || wallet.k === "failed")) return wallet;
+    var seen = {};
+    for (var i = 0; i < nodes.length; i++) {
+      var v = nodes[i]; if (!v || (v.k !== "minted" && v.k !== "failed")) continue;
+      var key = v.k + ":" + (v.id || "") + ":" + v.block; seen[key] = (seen[key] || 0) + 1;
+      if (seen[key] >= 2) return v;
+    }
+    return { k: "unknown" };
+  }
+  // The pending-mint record. Stored as JSON under ONE key. Anything that is not exactly this shape is discarded.
+  function validRecord(text, now) {
+    try {
+      if (typeof text !== "string" || text.length > 400) return null;
+      var o = JSON.parse(text); if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+      var keys = Object.keys(o).sort().join(","); if (keys !== "account,at,hash,n,total,v") return null;
+      if (o.v !== 1 || typeof o.n !== "string" || !/^[0-9a-f]{16}$/.test(o.n)) return null;
+      if (!isAddr(o.account) || o.account !== o.account.toLowerCase()) return null;
+      if (o.hash !== null && (!isHash(o.hash) || o.hash !== o.hash.toLowerCase())) return null;
+      if (!Number.isInteger(o.at) || o.at < 1750000000000) return null;
+      if (!Number.isInteger(o.total) || o.total < 10 || o.total > 105) return null;
+      return { v: 1, n: o.n, account: o.account, hash: o.hash, at: o.at, total: o.total };
+    } catch (e) { return null; }
+  }
+  // env: { addr, provider() -> pinned provider or null, account() -> lowercased pinned account or null,
+  //        readState() -> {total, revealed, price} BigInts agreed by two nodes at one block (throws if not verifiable),
+  //        nodeReceipts(hash) -> array of raw receipts, one per public node that answered (null allowed),
+  //        ownedSince(total, account) -> ids > total now owned by account (agreed by two nodes) or [],
+  //        store: {get(), set(text) -> bool, del()}, ui: {show(kind, rec, extra)}, now(), random16(), sleep(ms), withTimeout(promise, ms) }
+  function createFlow(env) {
+    var S = { busy: false, rec: null, running: false, nullRounds: 0 };
+    function persist() { try { return env.store.set(JSON.stringify(S.rec)) !== false; } catch (e) { return false; } }
+    function forget() {                                   // deletes the stored record only if it is this one (another tab may have written its own)
+      var n = S.rec ? S.rec.n : null; S.rec = null;
+      try { var t = env.store.get(), r = t === null || t === undefined ? null : validRecord(t, env.now()); if (!r || r.n === n) env.store.del(); else { S.rec = r; S.nullRounds = 0; S.owned = []; watch(); } } catch (e) {}   // another tab's mint is on record: this tab stays locked on it
+    }
+    function canMint() { return !S.busy && !S.rec && !!env.provider() && !!env.account(); }
+    function load() {                                     // call once at start, and from the "storage" event
+      if (S.busy) return;
+      var txt = null; try { txt = env.store.get(); } catch (e) {}
+      var rec = txt === null || txt === undefined ? null : validRecord(txt, env.now());
+      if (txt !== null && txt !== undefined && !rec) { try { env.store.del(); } catch (e) {} }
+      if (rec && S.rec && S.rec.n === rec.n) { if (rec.hash && !S.rec.hash) S.rec.hash = rec.hash; return; }   // the record this tab already watches
+      if (S.rec && S.running && S.mine === S.rec.n) return;   // this tab's own mint: nothing another page stores can replace or clear it (forget() takes up the other record afterwards)
+      if (rec) { S.rec = rec; S.nullRounds = 0; S.owned = []; env.ui.show("unknown", rec, { why: "reload" }); watch(); }
+      else if (S.rec && (!S.running || S.mine !== S.rec.n)) { S.rec = null; env.ui.show("cleared"); }   // another tab resolved or dismissed it
+    }
+    async function walletVerdict(rec) {
+      var p = env.provider(); if (!p) return null;
+      try {
+        if (!isMain(await env.withTimeout(p.request({ method: "eth_chainId" }), 8000))) return null;
+        var r = await env.withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [rec.hash] }), 15000);
+        if (!isMain(await env.withTimeout(p.request({ method: "eth_chainId" }), 8000))) return null;        // still mainnet AFTER the read
+        return judge(r, rec.hash, rec.account, env.addr);
+      } catch (e) { return null; }
+    }
+    async function round(rec, force) {
+      if (!rec.hash) {                                    // nothing to look up: stays UNKNOWN; add what the chain shows
+        var owned = []; try { owned = await env.ownedSince(rec.total, rec.account); } catch (e) {}
+        env.ui.show("unknown", rec, { why: "no-hash", owned: owned }); return { k: "unknown" };
+      }
+      var w = await walletVerdict(rec);
+      if (w && (w.k === "minted" || w.k === "failed")) return w;
+      S.nullRounds = w && w.k === "none" ? S.nullRounds + 1 : 0;
+      if (!force && w && w.k === "none" && S.nullRounds < 5) return { k: "unknown" };   // wallet answers but has no receipt yet: do not tell public nodes the hash for the first ~minute
+      var raw = []; try { raw = await env.nodeReceipts(rec.hash); } catch (e) {}
+      var d = decide(null, raw.map(function (r) { return judge(r, rec.hash, rec.account, env.addr); }));
+      if (d.k === "unknown" && env.now() - rec.at > 60000) { try { S.owned = await env.ownedSince(rec.total, rec.account); } catch (e) {} }   // a hint only, never an outcome
+      return d;
+    }
+    async function watch() {                              // runs until decided or dismissed; never "times out" into an enabled Mint button
+      if (S.running) { S.again = true; return; }       // the loop that is ending starts a new one for the current record
+      S.running = true;
+      try {
+        for (var i = 0; S.rec && (env.maxRounds === undefined || i < env.maxRounds); i++) {
+          var rec = S.rec, v = await round(rec);
+          if (S.rec !== rec) break;                       // dismissed meanwhile
+          if (v.k === "minted" || v.k === "failed") { forget(); env.ui.show(v.k, rec, v); break; }
+          if (rec.hash) env.ui.show("unknown", rec, { why: i > 150 ? "long" : "waiting", owned: S.owned || [] });
+          await env.sleep(i < 30 ? 4000 : 15000);
+          if (S.rec !== rec) break;                       // dismissed during the sleep: a later record gets its own loop
+        }
+      } finally { S.running = false; if (S.again) { S.again = false; if (S.rec) watch(); } }
+    }
+    async function mint() {
+      if (S.busy || S.rec) return "blocked";
+      var p = env.provider(), acct = env.account();       // locals only from here on
+      if (!p || !acct) return "no-wallet";
+      S.busy = true; env.ui.show("checking");
+      var release = null;
+      try {
+        try { release = env.lock ? await env.lock() : function () {}; } catch (e) { release = function () {}; }
+        if (!release) { env.ui.show("other-tab"); return "blocked"; }   // another tab is between its Mint click and its wallet's answer
+        var st; try { st = await env.readState(); } catch (e) { env.ui.show("unverified"); return "unverified"; }
+        if (st.price !== PRICE || st.total < 10n || st.total > 106n || st.revealed > st.total) { env.ui.show("unverified"); return "unverified"; }
+        if (st.total >= 106n) { env.ui.show("soldout"); return "soldout"; }
+        if (st.revealed < 10n) { env.ui.show("closed"); return "closed"; }
+        var c, a;
+        try { c = await env.withTimeout(p.request({ method: "eth_chainId" }), 8000); a = await env.withTimeout(p.request({ method: "eth_accounts" }), 8000); } catch (e) { env.ui.show("wallet-unready"); return "wallet-unready"; }
+        if (!isMain(c)) { env.ui.show("wrong-chain"); return "wrong-chain"; }
+        if (!Array.isArray(a) || !isAddr(a[0]) || a[0].toLowerCase() !== acct) { env.ui.show("account-changed"); return "account-changed"; }
+        var prior = null; try { prior = validRecord(env.store.get(), env.now()); } catch (e) {}
+        if (prior) { S.rec = prior; S.nullRounds = 0; S.owned = []; env.ui.show("unknown", prior, { why: "reload" }); watch(); return "blocked"; }   // a mint is already on record: never write over it
+        var mine = S.rec = { v: 1, n: env.random16(), account: acct, hash: null, at: env.now(), total: Number(st.total) };
+        S.mine = mine.n; S.owned = []; S.nullRounds = 0;
+        var saved = persist();                            // the intent is on disk BEFORE the wallet is asked
+        if (saved) {                                      // two tabs: a moment later the stored record must still be this one
+          await env.sleep(50);
+          var back = null; try { back = validRecord(env.store.get(), env.now()); } catch (e) {}
+          if (!back || back.n !== mine.n) {
+            S.rec = back; S.owned = [];
+            if (back) { env.ui.show("unknown", back, { why: "reload" }); watch(); } else env.ui.show("cleared");
+            return "blocked";
+          }
+        }
+        env.ui.show("approve", mine, { saved: saved });
+        var hash;
+        try { hash = await p.request({ method: "eth_sendTransaction", params: [{ from: acct, to: env.addr, value: "0x" + PRICE.toString(16), data: MINT }] }); }
+        catch (e) {
+          S.rec = mine;
+          if (e && e.code === 4001) { forget(); env.ui.show("declined"); return "declined"; }               // the ONLY "not sent"
+          env.ui.show("unknown", mine, { why: "wallet-error" }); watch(); return "unknown";
+        }
+        S.rec = mine;                                     // the wallet was asked for THIS mint: it is the record, whatever happened meanwhile
+        if (!isHash(hash)) { env.ui.show("unknown", mine, { why: "no-hash" }); watch(); return "unknown"; }
+        mine.hash = hash.toLowerCase(); persist(); env.ui.show("sent", mine); watch(); return "sent";
+      } finally { if (release) release(); S.busy = false; if (!S.rec) load(); }   // take up what another tab stored while this one was busy
+    }
+    async function dismiss() {                            // the page asks in a dialog before calling this; one more look first
+      var rec = S.rec; if (!rec || S.busy) return;        // never while the wallet is being asked
+      var v = { k: "unknown" };
+      if (rec.hash) { try { v = await round(rec, true); } catch (e) {} }
+      if (S.rec !== rec) return;
+      forget();
+      if (v.k === "minted" || v.k === "failed") env.ui.show(v.k, rec, v); else env.ui.show("dismissed");
+    }
+    function reopen(rec) {                                // a confirmed mint whose block was later replaced: watch it again
+      if (S.rec || S.busy) return false;
+      S.rec = rec; S.mine = rec.n; S.nullRounds = 0; S.owned = []; persist();
+      env.ui.show("unknown", rec, { why: "reorg" }); watch(); return true;
+    }
+    return { mint: mint, load: load, dismiss: dismiss, reopen: reopen, canMint: canMint, state: S };
+  }
+  return { isHash: isHash, isAddr: isAddr, isMain: isMain, statusOf: statusOf, judge: judge, decide: decide, validRecord: validRecord, createFlow: createFlow, PRICE: PRICE, TRANSFER: TRANSFER };
+})();
+
+  // ====================== the contract's flying and drawing rule, in JavaScript ======================
+  // The 106 trained weights and the 16 speed colours below are the same bytes as the constants WEIGHTS and PALETTE in the contract.
+  var HEAD = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#0e0f14"/><g fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85">';
+  var WEIGHTS = [16,6,-7,16,-15,16,83,-52,4,-28,31,8,3,32,67,-26,-76,23,18,-13,-5,17,12,11,46,41,-81,-89,20,33,-41,-19,31,-9,-16,-101,6,116,4,-40,28,28,-34,2,-8,23,119,-26,-78,16,-3,52,33,-6,7,13,-47,7,-35,58,-30,33,11,5,20,60,96,-86,-27,25,30,19,19,4,80,-8,-87,-69,-12,-34,31,13,-29,0,13,5,-9,51,85,-47,25,-115,36,-2,114,-2,71,-52,-111,97,38,-9,46,-70,6,-1];
+  var PALETTE = "35388c49358d5d328d712f8e862f8a9d3482b4397bcb3e73db4a69e55c5ef07053fa8248ff9747ffae52ffc45dffdb68";
+  function clip(v, m) { return v > m ? m : v < -m ? -m : v; }
+  function pix(v) { v = v >> 4; return v < 0 ? 0 : v > 1023 ? 1023 : v; }
+  function flight(seed) {                      // seed: a BigInt, the low 64 bits of the token's seed. Returns exactly the contract's SVG.
+    var s = BigInt.asUintN(64, seed);
+    function nxt() { s = BigInt.asUintN(64, s * 6364136223846793005n + 1442695040888963407n); return Number(s >> 33n); }
+    var gx = 2560 + nxt() % 11264, gy = 2560 + nxt() % 11264;
+    var bx = 1536 + nxt() % 9216, by = 1536 + nxt() % 9216;
+    var hx = (nxt() & 127) - 64, hy = (nxt() & 127) - 64;
+    var sx = 1 - 2 * (nxt() & 1), sy = 1 - 2 * (nxt() & 1);
+    var o1x = gx + sx * (1400 + (nxt() & 1023)), o1y = gy + sy * (1400 + (nxt() & 1023));
+    var o2x = gx - sx * (1400 + (nxt() & 1023)), o2y = gy - sy * (1400 + (nxt() & 1023));
+    var N = 32, T = 64, x = [], y = [], vx = [], vy = [], i, j, k, m, t, acc;
+    for (i = 0; i < N; i++) {
+      x[i] = bx + (nxt() & 4095); y[i] = by + (nxt() & 4095);
+      vx[i] = hx + (nxt() & 63) - 32; vy[i] = hy + (nxt() & 63) - 32;
+    }
+    var pts = [], band = [];                   // pts[t][i] = "x,y" in pixels; band[t][i] = speed band of the step that ended at t
+    function record(t) {
+      pts[t] = []; band[t] = [];
+      for (var a = 0; a < N; a++) {
+        pts[t][a] = pix(x[a]) + "," + pix(y[a]);
+        var d = vx[a] * vx[a] + vy[a] * vy[a], b = 0;
+        while (b < 15 && 289 * (b + 1) * (b + 1) <= d) b++;
+        band[t][a] = b;
+      }
+    }
+    record(0);
+    for (t = 1; t <= T; t++) {
+      var sumx = 0, sumy = 0;
+      for (i = 0; i < N; i++) { sumx += x[i]; sumy += y[i]; }
+      var mx = sumx >> 5, my = sumy >> 5, nx = [], ny = [], nvx = [], nvy = [];
+      for (i = 0; i < N; i++) {
+        var best = Infinity, ndx = 0, ndy = 0;
+        for (j = 0; j < N; j++) {
+          var dx = x[j] - x[i], dy = y[j] - y[i], d2 = dx * dx + dy * dy;
+          if (d2 !== 0 && d2 < best) { best = d2; ndx = dx; ndy = dy; }
+        }
+        var ex = o1x - x[i], ey = o1y - y[i], fx = o2x - x[i], fy = o2y - y[i];
+        if (fx * fx + fy * fy < ex * ex + ey * ey) { ex = fx; ey = fy; }
+        var inp = [clip((mx - x[i]) >> 4, 127), clip((my - y[i]) >> 4, 127), clip(ndx >> 2, 127), clip(ndy >> 2, 127), vx[i] >> 1, vy[i] >> 1,
+                   clip((gx - x[i]) >> 6, 127), clip((gy - y[i]) >> 6, 127), clip(ex >> 4, 127), clip(ey >> 4, 127)];
+        var h = [], o = [];
+        for (k = 0; k < 8; k++) { acc = WEIGHTS[80 + k] * 64; for (j = 0; j < 10; j++) acc += WEIGHTS[k * 10 + j] * inp[j]; h[k] = clip(acc >> 7, 127); }
+        for (m = 0; m < 2; m++) { acc = WEIGHTS[104 + m] * 64; for (k = 0; k < 8; k++) acc += WEIGHTS[88 + m * 8 + k] * h[k]; o[m] = clip(acc >> 7, 127) >> 2; }
+        nvx[i] = clip(vx[i] + o[0], 192); nvy[i] = clip(vy[i] + o[1], 192);
+        nx[i] = x[i] + nvx[i]; ny[i] = y[i] + nvy[i];
+      }
+      x = nx; y = ny; vx = nvx; vy = nvy;
+      record(t);
+    }
+    var out = HEAD;
+    for (i = 0; i < N; i++) {
+      k = 0;
+      while (k < T) {
+        var e = k, b0 = band[k + 1][i];
+        while (e + 1 < T && band[e + 2][i] === b0) e++;
+        out += '<polyline stroke="#' + PALETTE.substr(b0 * 6, 6) + '" points="';
+        for (j = k; j <= e + 1; j++) out += (j > k ? " " : "") + pts[j][i];
+        out += '"/>';
+        k = e + 1;
+      }
+    }
+    return out + "</g></svg>";
+  }
+
+  // ====================== the page ======================
+  var isMain = REF.isMain, isHash = REF.isHash, isAddr = REF.isAddr;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function withTimeout(promise, ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error("timeout")); }, ms);
+      Promise.resolve(promise).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+  function word(n) { return BigInt(n).toString(16).padStart(64, "0"); }
+  function plural(n, w) { return n + " " + w + (Number(n) === 1 ? "" : "s"); }
+  function clock() { var d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function setText(el, text) { if (el.textContent !== text) el.textContent = text; }   // live regions are written only when the text changes
+
+  // ---------- reading the chain ----------
+  function shapeOk(method, r) {
+    if (method === "eth_call") return typeof r === "string" && /^0x([0-9a-f]{64})+$/i.test(r);
+    if (method === "eth_blockNumber") return typeof r === "string" && /^0x[0-9a-f]{1,12}$/i.test(r);
+    if (method === "eth_getTransactionReceipt") return r === null || (typeof r === "object" && !Array.isArray(r));
+    return false;
+  }
+  async function ask(url, method, params, ms) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms || 8000);
+    try {
+      var res = await fetch(url, {
+        method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
+        credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+      });
+      if (!res.ok) throw new Error("node");
+      var j = await res.json();
+      if (!j || typeof j !== "object" || Array.isArray(j) || j.error || !("result" in j) || !shapeOk(method, j.result)) throw new Error("node");
+      return j.result;
+    } finally { clearTimeout(timer); }
+  }
+  var rot = 0;
+  // Two DIFFERENT public nodes must give the same answer. One node alone is never believed.
+  async function agreed(method, params) {
+    var n = RPCS.length, start = rot++ % n, got = [];
+    for (var i = 0; i < n; i += 2) {
+      var pair = [RPCS[(start + i) % n], RPCS[(start + i + 1) % n]];
+      var rs = await Promise.all(pair.map(function (u) {
+        return ask(u, method, params).then(function (r) { return String(r).toLowerCase(); }, function () { return null; });
+      }));
+      for (var k = 0; k < rs.length; k++) {
+        if (rs[k] === null) continue;
+        if (got.indexOf(rs[k]) !== -1) return rs[k];
+        got.push(rs[k]);
+      }
+    }
+    throw new Error("no agreement");
+  }
+  // The pinned wallet as a source, only if it is on mainnet before AND after the read.
+  async function walletRead(method, params) {
+    var p = provider; if (!p) throw new Error("no wallet");
+    if (!isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) throw new Error("chain");
+    var r = await withTimeout(p.request({ method: method, params: params }), 15000);
+    if (!isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) throw new Error("chain");
+    if (!shapeOk(method, r)) throw new Error("shape");
+    return typeof r === "string" ? r.toLowerCase() : r;
+  }
+  async function read(method, params) {
+    try { return await agreed(method, params); } catch (e) { return walletRead(method, params); }
+  }
+  function one(hex) { if (typeof hex !== "string" || hex.length !== 66) throw new Error("shape"); return BigInt(hex); }
+  // One snapshot at one block that at least two nodes have.
+  async function readState() {
+    var heads = (await Promise.all(RPCS.map(function (u) {
+      return ask(u, "eth_blockNumber", []).then(function (h) { return BigInt(h); }, function () { return null; });
+    }))).filter(function (h) { return h !== null; }).sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    var tag, viaWallet = false;
+    if (heads.length >= 2) tag = "0x" + heads[1].toString(16);
+    else { tag = "0x" + BigInt(await walletRead("eth_blockNumber", [])).toString(16); viaWallet = true; }
+    function rd(data) { var p = [{ to: ADDR, data: data }, tag]; return viaWallet ? walletRead("eth_call", p) : read("eth_call", p); }
+    var r = await Promise.all([rd(SEL.totalSupply), rd(SEL.revealed), rd(SEL.price)]);
+    var st = { total: one(r[0]), revealed: one(r[1]), price: one(r[2]), tag: tag };
+    if (st.total < 10n || st.total > 106n || st.revealed < 0n || st.revealed > st.total || st.price !== PRICE) throw new Error("could not be verified");
+    return st;
+  }
+  async function nodeReceipts(hash) {
+    var rs = await Promise.all(RPCS.map(function (u) {
+      return ask(u, "eth_getTransactionReceipt", [hash], 12000).then(function (r) { return { r: r }; }, function () { return null; });
+    }));
+    return rs.filter(function (x) { return x !== null; }).map(function (x) { return x.r; });
+  }
+  var ownedCache = { key: "", at: 0, ids: [] };
+  async function ownedSince(total, acct) {
+    var key = total + ":" + acct;
+    if (ownedCache.key === key && Date.now() - ownedCache.at < 60000) return ownedCache.ids;
+    var st = await readState(), out = [], top = Number(st.total);
+    for (var id = total + 1; id <= top; id++) {
+      try {
+        var o = await agreed("eth_call", [{ to: ADDR, data: SEL.ownerOf + word(id) }, st.tag]);
+        if (o.length === 66 && o.slice(26) === acct.slice(2)) out.push(id);
+      } catch (e) {}
+    }
+    ownedCache = { key: key, at: Date.now(), ids: out };
+    return out;
+  }
+  function decodeSeed(hex) {                 // the ONLY gate between a node's answer and the drawing
+    if (typeof hex !== "string" || !/^0x[0-9a-f]{64}$/.test(hex) || /^0x0+$/.test(hex)) return null;
+    return BigInt.asUintN(64, BigInt(hex));  // the flight uses the low 64 bits of the seed, as the contract does
+  }
+  function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
+  function svgUrl(svg) { return "data:image/svg+xml;base64," + btoa(svg); }   // shown through <img>, where nothing in it can run
+
+  // ---------- drawing self-test ----------
+  var artOk = false;
+  try {
+    artOk = VEC.length === 3 && VEC.every(function (v) { var z = flight(BigInt(v.seed)); return z.indexOf(HEAD) === 0 && z.length === v.len && fnv(z) === v.fnv; }) &&
+            decodeSeed("0x" + "0".repeat(64)) === null && decodeSeed("0x" + "f".repeat(64)) === 18446744073709551615n;
+  } catch (e) { artOk = false; }
+  if (!artOk) { var sn = $("shared").querySelector(".note"); if (sn) sn.textContent = "Not shown: this browser did not pass the drawing self-test."; }
+
+  // ---------- tokens ----------
+  var view = null, lastGood = "", seq = 0, G = {}, inFlight = {}, cells = [], queue = [], working = 0;
+  // Seeds are fetched, and flights drawn, only for cells that have come near the screen (or been opened).
+  var wanted = {}, io = null;
+  if ("IntersectionObserver" in window) {
+    try {
+      io = new IntersectionObserver(function (es) {
+        var any = false;
+        es.forEach(function (e) { if (!e.isIntersecting) return; var id = Number(e.target.dataset.id); io.unobserve(e.target); if (!wanted[id]) { wanted[id] = true; any = true; } });
+        if (any) want();
+      }, { rootMargin: "1200px" });
+    } catch (e) { io = null; }
+  }
+  function want() {
+    if (!view || !artOk) return;
+    for (var id = 1; id <= Number(view.revealed); id++) if (wanted[id] && !G[id] && !inFlight[id]) { inFlight[id] = true; queue.push(id); }
+    paint(); pump();
+  }
+  function buildGrid() {
+    var grid = $("grid");
+    for (var id = 1; id <= MAX; id++) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cell unminted"; b.dataset.id = String(id); b.disabled = true;
+      var tag = document.createElement("span"); tag.className = "tag";
+      var n = document.createElement("span"); n.className = "n mono"; n.textContent = "#" + id;
+      b.appendChild(tag); b.appendChild(n);
+      b.addEventListener("click", onCell);
+      grid.appendChild(b); cells[id] = b;
+      setCell(id, "start");
+      if (io) io.observe(b); else wanted[id] = true;
+    }
+  }
+  function setCell(id, kind) {
+    var b = cells[id], key = kind + (kind === "art" ? ":" + G[id].length : "");
+    if (b.dataset.k === key && (kind !== "art" || b.querySelector("img"))) return;
+    b.dataset.k = key;
+    var tag = b.querySelector(".tag"), img = b.querySelector("img");
+    if (kind !== "art" && img) img.remove();
+    if (kind === "art") {
+      if (!img) { img = document.createElement("img"); img.alt = ""; b.insertBefore(img, b.firstChild); }
+      img.src = svgUrl(G[id]); tag.textContent = "";
+      b.className = "cell"; b.disabled = false; b.setAttribute("aria-label", "Learned Flight number " + id + ". Open details.");
+    } else if (kind === "waiting") {
+      b.className = "cell"; b.disabled = false; tag.textContent = "minted, waiting to be revealed";
+      b.setAttribute("aria-label", "Learned Flight number " + id + ", minted and waiting to be revealed. Open details.");
+    } else if (kind === "loading") {
+      b.className = "cell"; b.disabled = false; tag.textContent = artOk ? "reading…" : "not shown";
+      b.setAttribute("aria-label", "Learned Flight number " + id + ", revealed. Its flight is " + (artOk ? "still being read" : "not shown") + ". Open details.");
+    } else if (kind === "start") {
+      b.className = "cell unminted"; b.disabled = true; tag.textContent = "";
+      b.setAttribute("aria-label", "Learned Flight number " + id + ", not read yet");
+    } else {
+      b.className = "cell unminted"; b.disabled = true; tag.textContent = "not minted";
+      b.setAttribute("aria-label", "Learned Flight number " + id + ", not minted yet");
+    }
+  }
+  function pump() {
+    while (working < 2 && queue.length) {
+      var id = queue.shift(); working++;
+      loadGlyph(id).then(function () { working--; paint(); pump(); });
+    }
+  }
+  async function loadGlyph(id) {
+    try {
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          var sd = decodeSeed(await agreed("eth_call", [{ to: ADDR, data: SEL.seedOf + word(id) }, "latest"]));
+          if (sd === null) throw new Error("seed");
+          G[id] = flight(sd);
+          if (showing === id && $("dlg").open) fillFrame(id);
+          return;
+        } catch (e) { await sleep(1500 * (attempt + 1)); }
+      }
+    } finally { delete inFlight[id]; }     // not verified now: not shown yet, tried again on the next tick
+  }
+  function paint() {
+    if (!view) return;
+    var total = Number(view.total), revealed = Number(view.revealed), have = 0, need = 0;
+    for (var id = 1; id <= MAX; id++) {
+      if (id > total) { delete G[id]; setCell(id, "none"); }
+      else if (id > revealed) { delete G[id]; setCell(id, "waiting"); }
+      else if (G[id]) { setCell(id, "art"); have++; need++; }
+      else { setCell(id, "loading"); if (wanted[id]) need++; }
+    }
+    var t;
+    if (!artOk) t = "This browser did not pass the drawing self-test, so no flights are shown. " + plural(revealed, "token") + " revealed.";
+    else if (have < need) t = "Reading seeds from Ethereum: " + have + " of " + need + ".";
+    else t = plural(revealed, "revealed token") + ". Select one for its owner and seed.";
+    setText($("s-load"), t);
+  }
+  var sharedFor = null;
+  async function loadShared(st) {                        // the most recently revealed token, shown large
+    if (!artOk || st.revealed === 0n || sharedFor === st.revealed) return;
+    var frame = $("shared"), id = Number(st.revealed);
+    try {
+      var sd = decodeSeed(await agreed("eth_call", [{ to: ADDR, data: SEL.seedOf + word(id) }, st.tag]));
+      if (sd === null) throw new Error("seed");
+      if (!view || view.tag !== st.tag) return;
+      frame.textContent = "";
+      var img = document.createElement("img");
+      img.alt = "The flight of Learned Flight number " + id + ": the paths of 32 flyers, coloured by speed";
+      img.src = svgUrl(flight(sd)); frame.appendChild(img); sharedFor = st.revealed;
+      setText($("s-latest"), "Learned Flight #" + id + ", the most recently revealed token.");
+    } catch (e) {
+      var note = frame.querySelector(".note");
+      if (note) note.textContent = "The latest flight could not be verified just now. The page will try again.";
+    }
+  }
+  var refreshing = false;
+  async function refresh() {
+    var my = ++seq, st;
+    refreshing = true;
+    try { st = await readState(); }
+    catch (e) {
+      refreshing = false;
+      if (my !== seq) return;
+      if (view) setText($("s-stale"), "Not updated since " + lastGood + ". Two different public nodes could not confirm the contract's state; the page will keep trying.");
+      else setText($("s-load"), "The contract's state could not be confirmed by two different public nodes. Check your connection; the page will keep trying.");
+      return;
+    }
+    refreshing = false;
+    if (my !== seq) return;
+    view = st; lastGood = clock(); setText($("s-stale"), "");
+    setText($("f-minted"), String(st.total)); setText($("f-revealed"), String(st.revealed));
+    setText($("f-price"), "0.2 ETH"); setText($("f-left"), String(BigInt(MAX) - st.total));
+    want(); paint(); loadShared(st); buttons();
+  }
+
+  // ---------- wallet: found at Connect, chosen explicitly, pinned ----------
+  var provider = null, account = null, chainOk = false, announced = [], connecting = false, whoNote = "";
+  window.addEventListener("eip6963:announceProvider", function (e) {
+    try {
+      var d = e.detail; if (!d || !d.provider || typeof d.provider.request !== "function") return;
+      for (var i = 0; i < announced.length; i++) if (announced[i].provider === d.provider) return;
+      var name = String((d.info && d.info.name) || "").replace(/[^\x20-\x7e]/g, "").slice(0, 40) || "Wallet";
+      var rdns = String((d.info && d.info.rdns) || "").replace(/[^a-zA-Z0-9.\-]/g, "").slice(0, 60);
+      announced.push({ name: name, rdns: rdns, provider: d.provider });
+    } catch (err) {}
+  });
+  function clearStale() {                                // a wallet message that is no longer true is removed
+    if (/^(wrong-chain|account-changed|wallet-unready):/.test(lastSig["s-mint"] || "")) render("s-mint", "", "", function () {}, false);
+    if (/^stale:/.test(lastSig["s-reveal"] || "")) render("s-reveal", "", "", function () {}, false);
+  }
+  function onAccounts(a) { account = Array.isArray(a) && isAddr(a[0]) ? a[0].toLowerCase() : null; clearStale(); buttons(); }
+  function onChain(c) { chainOk = isMain(c); clearStale(); buttons(); }
+  function onDisconnect() { account = null; chainOk = false; buttons(); }
+  function unpin() {
+    var p = provider; provider = null; account = null; chainOk = false;
+    if (p && typeof p.removeListener === "function") {
+      try { p.removeListener("accountsChanged", onAccounts); p.removeListener("chainChanged", onChain); p.removeListener("disconnect", onDisconnect); } catch (e) {}
+    }
+  }
+  function pin(p) {
+    if (provider) unpin();
+    provider = p;
+    if (typeof p.on === "function") { try { p.on("accountsChanged", onAccounts); p.on("chainChanged", onChain); p.on("disconnect", onDisconnect); } catch (e) {} }
+  }
+  function choose(cands) {
+    return new Promise(function (resolve) {
+      var dlg = $("dlg-wallet"), list = $("w-list"), picked = null;
+      list.textContent = "";
+      cands.forEach(function (c) {
+        var twin = cands.filter(function (o) { return o.name === c.name; }).length > 1;
+        var b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.textContent = c.name + (twin && c.rdns ? " (" + c.rdns + ")" : "");
+        b.addEventListener("click", function () { picked = c; dlg.close(); });
+        list.appendChild(b);
+      });
+      dlg.addEventListener("close", function done() { dlg.removeEventListener("close", done); resolve(picked); });
+      dlg.showModal();
+    });
+  }
+  async function connect() {
+    if (connecting) return;
+    connecting = true; whoNote = ""; buttons();
+    try {
+      if (!provider) {
+        try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {}
+        var found = function () { return announced.length > 0 || (window.ethereum && typeof window.ethereum.request === "function"); };
+        for (var i = 0; i < 15 && !found(); i++) await sleep(200);
+        if (found()) await sleep(200);                       // give a second wallet the chance to announce itself
+        var cands = announced.length ? announced.slice() : (found() ? [{ name: "Browser wallet", provider: window.ethereum }] : []);
+        if (!cands.length) { whoNote = "No wallet was found yet. If you are inside a wallet app's browser, wait a moment and press Connect again."; return; }
+        var pick = cands.length === 1 ? cands[0] : await choose(cands);
+        if (!pick) return;
+        pin(pick.provider);
+      }
+      var p = provider, acc;
+      try { acc = await p.request({ method: "eth_requestAccounts" }); }
+      catch (e) { unpin(); whoNote = e && e.code === 4001 ? "The connection was declined in the wallet." : "The wallet did not connect. Unlock it and press Connect again."; return; }
+      if (p !== provider) return;
+      if (!Array.isArray(acc) || !isAddr(acc[0])) { unpin(); whoNote = "The wallet returned no account."; return; }
+      account = acc[0].toLowerCase();
+      var c = null; try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); } catch (e) {}
+      if (!isMain(c)) {
+        try { await withTimeout(p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1" }] }), 60000); } catch (e) {}
+        try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); } catch (e) { c = null; }
+      }
+      if (p === provider) chainOk = isMain(c);
+      clearStale();
+    } finally { connecting = false; buttons(); if (!$("b-connect").disabled) $("b-connect").focus(); else if (!$("b-mint").disabled) $("b-mint").focus(); }
+  }
+
+  // ---------- mint: three outcomes, and a record that survives a reload ----------
+  var KEY = "lf:" + ADDR + ":pending", sentN = null, sentAt = 0, reorgN = null, errN = null, storeFailed = false, revealBusy = false, revealWait = false;
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+  function txLine(hash) {
+    var p = el("p", "Transaction: "); p.appendChild(el("code", hash, "hash")); p.appendChild(document.createTextNode(" "));
+    var a = el("a", "View on Etherscan"); a.href = EXPLORER + "/tx/" + hash; a.target = "_blank"; a.rel = "noopener noreferrer"; p.appendChild(a);
+    return p;
+  }
+  var lastSig = {};
+  function render(boxId, cls, sig, build, announce) {
+    if (lastSig[boxId] === sig) return;
+    lastSig[boxId] = sig;
+    var box = $(boxId); box.className = "status" + (cls ? " " + cls : ""); box.textContent = "";
+    build(box);
+    if (announce) {
+      var said = Array.prototype.filter.call(box.querySelectorAll("p"), function (p) { return !p.querySelector("code"); }).map(function (p) { return p.textContent; }).join(" ");
+      $("live").textContent = ""; $("live").textContent = said;
+    }
+  }
+  function showMint(kind, rec, extra) {
+    extra = extra || {};
+    var simple = {
+      "checking": ["", "Checking the contract…"],
+      "unverified": ["warn", "The contract's state could not be confirmed by two different public nodes just now. No mint was sent. Try again in a moment."],
+      "soldout": ["warn", "All 106 tokens have been minted. No mint was sent."],
+      "closed": ["warn", "Minting is not open yet. No mint was sent."],
+      "wallet-unready": ["warn", "Your wallet did not answer. No mint was sent. Unlock it and try again."],
+      "wrong-chain": ["warn", "Your wallet is not on Ethereum mainnet. No mint was sent. Switch network and try again."],
+      "account-changed": ["warn", "The account in your wallet has changed. No mint was sent. Press Connect wallet again."],
+      "declined": ["warn", "You declined the request in your wallet. No mint was sent."],
+      "other-tab": ["warn", "Another tab of this page has a mint in progress. No mint was sent from this tab."],
+      "dismissed": ["warn", "The mint record was forgotten. Look at your wallet's activity before you mint again."],
+      "failed": ["bad", "Confirmed: this transaction failed and minted nothing. The 0.2 ETH was not taken; the gas fee was."]
+    };
+    if (kind === "sent") { sentN = rec.n; sentAt = Date.now(); }
+    if (kind === "unknown" && extra.why === "reorg") reorgN = rec.n;
+    if (kind === "unknown" && (extra.why === "wallet-error" || (extra.why === "no-hash" && flow.state.busy))) errN = rec.n;
+    if ((kind === "minted" || kind === "failed" || kind === "cleared") && $("dlg-forget").open) {
+      $("dlg-forget").close();
+      setTimeout(function () { if (!$("b-mint").disabled) $("b-mint").focus(); else if (!$("b-connect").disabled) $("b-connect").focus(); }, 0);
+    }
+    if (kind === "cleared") { render("s-mint", "", "", function () {}, false); buttons(); return; }
+    if (kind === "account-changed" || kind === "wrong-chain") { if (kind === "account-changed") account = null; else chainOk = false; }
+    if (simple[kind]) {
+      render("s-mint", simple[kind][0], kind + ":" + (rec ? rec.n : ""), function (box) {
+        box.appendChild(el("p", simple[kind][1]));
+        if (kind === "failed" && rec && rec.hash) box.appendChild(txLine(rec.hash));
+      }, kind !== "checking");
+    } else if (kind === "approve") {
+      render("s-mint", "", "approve:" + rec.n, function (box) {
+        box.appendChild(el("p", "Approve the mint of one token for 0.2 ETH in your wallet. Check there that the payment goes to the contract address shown at the bottom of this page."));
+        if (!extra.saved || storeFailed) box.appendChild(el("p", "This browser is not saving data. Do not close or reload this page until the mint is confirmed."));
+      }, true);
+    } else if (kind === "minted") {
+      render("s-mint", "ok", "minted:" + rec.n, function (box) {
+        box.appendChild(el("p", "Confirmed: this transaction minted Learned Flight #" + extra.id + " to " + rec.account + ". Wait a block or two, then press Reveal."));
+        box.appendChild(txLine(rec.hash));
+      }, true);
+      refresh(); settle(rec);
+    } else if (kind === "sent" || kind === "unknown") {
+      var fresh = rec.hash && sentN === rec.n && (kind === "sent" || extra.why === "waiting") && Date.now() - sentAt < 180000 && !(extra.owned || []).length && reorgN !== rec.n;
+      var owned = (extra.owned || []).join(",");
+      render("s-mint", "warn", (fresh ? "sent:" : "unknown:") + rec.n + ":" + (rec.hash || "") + ":" + owned + ":" + (errN === rec.n) + storeFailed + (reorgN === rec.n), function (box) {
+        if (fresh) box.appendChild(el("p", "Mint sent from " + rec.account + ". Waiting for it to be included. Do not mint again."));
+        else if (rec.hash && reorgN === rec.n) box.appendChild(el("p", "Not confirmed. This mint from " + rec.account + " was confirmed earlier, but the nodes this page asks no longer confirm it. The block that held it may have been replaced by the network; if so, the transaction is usually included again within minutes. Do not mint again: you could pay twice. Check the transaction on Etherscan or in your wallet's activity."));
+        else if (rec.hash) box.appendChild(el("p", "Not confirmed. A mint was sent from " + rec.account + " and this page cannot yet confirm the result. Do not mint again: you could pay twice. Check the transaction on Etherscan or in your wallet's activity."));
+        else if (errN === rec.n) box.appendChild(el("p", "Not confirmed. Your wallet did not return a transaction hash, so this page cannot tell whether a mint was sent from " + rec.account + ". Do not mint again until you have looked in your wallet's activity, or at your address on Etherscan, for a transaction to the Learned Flight contract."));
+        else box.appendChild(el("p", "Not confirmed. A mint was started from " + rec.account + " in this browser, and this page cannot tell whether it was sent. If your wallet still shows a request waiting for approval, reject it. Do not mint again until you have looked in your wallet's activity, or at your address on Etherscan, for a transaction to the Learned Flight contract."));
+        if (storeFailed) box.appendChild(el("p", "This browser is not saving data. Do not close or reload this page until the mint is confirmed."));
+        if (rec.hash) box.appendChild(txLine(rec.hash));
+        (extra.owned || []).forEach(function (id) { box.appendChild(el("p", "Since then " + rec.account + " has become the owner of Learned Flight #" + id + ".")); });
+        if (!fresh) {
+          var b = el("button", "Forget this mint…", "ghost"); b.type = "button"; b.id = "b-forget";
+          b.addEventListener("click", function () { $("dlg-forget").showModal(); $("g-no").focus(); });
+          box.appendChild(b);
+        }
+      }, true);
+    }
+    buttons();
+  }
+  // After "Confirmed", keep looking for about six blocks. If the receipt disappears (the block was replaced), watch the mint again.
+  async function settle(rec) {
+    for (var i = 0; i < 6; i++) {
+      await sleep(15000);
+      if (flow.state.rec || flow.state.busy) return;
+      var w = null, p = provider;
+      try {
+        if (p && isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) {
+          var r = await withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [rec.hash] }), 15000);
+          if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) w = REF.judge(r, rec.hash, rec.account, ADDR);
+        }
+      } catch (e) { w = null; }
+      if (w && w.k === "minted") continue;
+      var raw = []; try { raw = await nodeReceipts(rec.hash); } catch (e) {}
+      var none = 0, minted = 0, failed = 0;
+      raw.forEach(function (x) { var v = REF.judge(x, rec.hash, rec.account, ADDR); if (v.k === "none") none++; else if (v.k === "minted") minted++; else if (v.k === "failed") failed++; });
+      if (minted === 0 && ((w && w.k === "failed") || failed >= 2 || ((!w || w.k === "none") && none >= 2))) { if (!flow.state.rec && !flow.state.busy) { flow.reopen(rec); buttons(); } return; }
+    }
+  }
+  var flow = REF.createFlow({
+    addr: ADDR,
+    provider: function () { return provider; },
+    account: function () { return account; },
+    readState: readState, nodeReceipts: nodeReceipts, ownedSince: ownedSince,
+    store: {
+      get: function () { return localStorage.getItem(KEY); },
+      set: function (t) { var ok = false; try { localStorage.setItem(KEY, t); ok = localStorage.getItem(KEY) === t; } catch (e) {} storeFailed = !ok; return ok; },
+      del: function () { localStorage.removeItem(KEY); }
+    },
+    lock: function () {                                  // resolves to a release function, or to null while another tab of this browser holds the lock
+      return new Promise(function (resolve) {
+        var none = function () {}, L = null;
+        try { L = navigator.locks; } catch (e) {}
+        if (!L || typeof L.request !== "function") { resolve(none); return; }     // no Web Locks: the stored record and the 50 ms look are the guard
+        try {
+          L.request(KEY, { ifAvailable: true }, function (l) {
+            if (!l) { resolve(null); return; }
+            return new Promise(function (done) { resolve(done); });               // held until mint() calls the release function, or the tab closes
+          }).then(null, function () { resolve(none); });
+        } catch (e) { resolve(none); }
+      });
+    },
+    ui: { show: showMint },
+    now: function () { return Date.now(); },
+    random16: function () { var a = new Uint8Array(8); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return x.toString(16).padStart(2, "0"); }).join(""); },
+    sleep: sleep, withTimeout: withTimeout
+  });
+
+  function buttons() {
+    var ready = !!view, has = !!account, rec = flow.state.rec;
+    var soldOut = ready && view.total >= BigInt(MAX), closed = ready && view.revealed < BigInt(FOUNDERS);
+    var waiting = ready ? view.total - view.revealed : 0n;
+    setText($("b-connect"), connecting ? "Connecting…" : has ? "Wallet connected" : "Connect wallet");
+    $("b-connect").disabled = connecting || (has && chainOk);
+    setText($("b-mint"), soldOut ? "Sold out" : "Mint for 0.2 ETH");
+    var why = rec ? "Mint is switched off until the earlier mint shown below is resolved."
+      : !ready ? "Mint is off until the contract has been read."
+      : soldOut ? "All 106 tokens have been minted."
+      : closed ? "Minting opens once the 10 founder tokens are revealed."
+      : !has ? "Connect a wallet to mint."
+      : !chainOk ? "Switch your wallet to Ethereum mainnet to mint."
+      : flow.state.busy ? "A mint is in progress. Look at your wallet."
+      : revealBusy ? "A reveal is being prepared. Look at your wallet." : "";
+    $("b-mint").disabled = why !== "";
+    setText($("s-why"), why);
+    setText($("b-reveal"), waiting > 0n ? "Reveal " + plural(waiting, "waiting token") : "Reveal waiting tokens");
+    $("b-reveal").disabled = !ready || !has || !chainOk || waiting === 0n || revealBusy || revealWait || flow.state.busy;
+    setText($("who"), has ? "Connected: " + account + (chainOk ? "" : ". Wrong network: switch your wallet to Ethereum mainnet, then press Connect wallet.") : whoNote);
+  }
+  function mintClick() {
+    if (flow.state.busy || flow.state.rec || revealBusy) return;
+    ++seq;
+    flow.mint().then(buttons, buttons);
+    buttons();
+  }
+
+  // ---------- reveal ----------
+  function judgeReveal(r, hash) {
+    try {
+      if (r === null || r === undefined) return { k: "none" };
+      if (typeof r !== "object" || !isHash(r.transactionHash) || r.transactionHash.toLowerCase() !== hash) return { k: "odd" };
+      if (typeof r.blockNumber !== "string" || !/^0x[0-9a-fA-F]{1,16}$/.test(r.blockNumber)) return { k: "odd" };
+      var st = REF.statusOf(r.status), block = r.blockNumber.toLowerCase().replace(/^0x0+(?=.)/, "0x");
+      if (st === "bad") return { k: "failed", block: block, n: 0, m: 0 };
+      if (st !== "ok" || !Array.isArray(r.logs)) return { k: "odd" };
+      var n = 0, m = 0;
+      r.logs.forEach(function (l) {
+        if (!l || typeof l !== "object" || !isAddr(l.address) || l.address.toLowerCase() !== ADDR.toLowerCase()) return;
+        if (!Array.isArray(l.topics) || !isHash(l.topics[0])) return;
+        var t = l.topics[0].toLowerCase(); if (t === T_REVEALED) n++; else if (t === T_REANCHORED) m++;
+      });
+      return { k: "ok", block: block, n: n, m: m };
+    } catch (e) { return { k: "odd" }; }
+  }
+  async function revealResult(p, hash) {
+    var nulls = 0;
+    for (var i = 0; i < 80; i++) {                         // about ten minutes
+      await sleep(i < 30 ? 4000 : 10000);
+      var w = null;
+      try {
+        if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) {
+          var r = await withTimeout(p.request({ method: "eth_getTransactionReceipt", params: [hash] }), 15000);
+          if (isMain(await withTimeout(p.request({ method: "eth_chainId" }), 8000))) w = judgeReveal(r, hash);
+        }
+      } catch (e) { w = null; }
+      if (w && (w.k === "ok" || w.k === "failed")) return w;
+      nulls = w && w.k === "none" ? nulls + 1 : 0;
+      if (w && w.k === "none" && nulls < 5) continue;
+      var raw = []; try { raw = await nodeReceipts(hash); } catch (e) {}
+      var seen = {};
+      for (var k = 0; k < raw.length; k++) {
+        var v = judgeReveal(raw[k], hash); if (v.k !== "ok" && v.k !== "failed") continue;
+        var key = v.k + ":" + v.n + ":" + v.m + ":" + v.block; seen[key] = (seen[key] || 0) + 1;
+        if (seen[key] >= 2) return v;
+      }
+    }
+    return { k: "unknown" };
+  }
+  function sayReveal(cls, text, hash, pre) {
+    render("s-reveal", cls, (pre || "") + text + (hash || ""), function (box) { box.appendChild(el("p", text)); if (hash) box.appendChild(txLine(hash)); }, false);
+  }
+  async function reveal() {
+    if (revealBusy || revealWait || flow.state.busy) return;
+    var p = provider, acct = account;                      // locals only from here on
+    if (!p || !acct) return;
+    ++seq; revealBusy = true; buttons();
+    try {
+      sayReveal("", "Checking the contract…");
+      var st, anchor;
+      try {
+        st = await readState();
+        if (st.total > st.revealed) anchor = one(await read("eth_call", [{ to: ADDR, data: SEL.anchorOf + word(st.revealed + 1n) }, st.tag]));
+      } catch (e) { sayReveal("warn", "The contract's state could not be confirmed by two different public nodes just now. No reveal was sent. Try again in a moment."); return; }
+      var waiting = st.total - st.revealed;
+      if (waiting === 0n) { sayReveal("", "Nothing is waiting. Every minted token is revealed."); return; }
+      if (BigInt(st.tag) < anchor + 1n) { sayReveal("warn", "Too soon: the block that fixes the next flight has not been mined yet. No reveal was sent. Try again in about 15 seconds."); return; }
+      var c, a;
+      try { c = await withTimeout(p.request({ method: "eth_chainId" }), 8000); a = await withTimeout(p.request({ method: "eth_accounts" }), 8000); }
+      catch (e) { sayReveal("warn", "Your wallet did not answer. No reveal was sent. Unlock it and try again.", null, "stale:"); return; }
+      if (!isMain(c)) { chainOk = false; sayReveal("warn", "Your wallet is not on Ethereum mainnet. No reveal was sent.", null, "stale:"); return; }
+      if (!Array.isArray(a) || !isAddr(a[0]) || a[0].toLowerCase() !== acct) { account = null; sayReveal("warn", "The account in your wallet has changed. No reveal was sent. Press Connect wallet again.", null, "stale:"); return; }
+      var room = 106n - st.total, gas = 300000n + 60000n * (waiting + (room < 10n ? room : 10n));   // measured: about 35,000 gas per token
+      sayReveal("", "Approve the reveal in your wallet. It costs gas only.");
+      var hash;
+      try { hash = await p.request({ method: "eth_sendTransaction", params: [{ from: acct, to: ADDR, data: SEL.reveal, gas: "0x" + gas.toString(16) }] }); }
+      catch (e) {
+        if (e && e.code === 4001) sayReveal("warn", "You declined the request in your wallet. No reveal was sent.");
+        else sayReveal("warn", "The reveal may or may not have been sent. Revealing again is harmless but costs gas.");
+        return;
+      }
+      if (!isHash(hash)) { sayReveal("warn", "The reveal may or may not have been sent. Revealing again is harmless but costs gas."); return; }
+      hash = hash.toLowerCase();
+      sayReveal("", "Reveal sent. Waiting for it to be included in a block.", hash);
+      revealWait = true; revealBusy = false; buttons();    // Mint is usable again while the reveal is awaited
+      var v = await revealResult(p, hash);
+      if (v.k === "failed") sayReveal("bad", "The reveal failed; only the gas fee was spent. It is safe to try again.", hash);
+      else if (v.k === "unknown") sayReveal("warn", "Not confirmed. The reveal may or may not have been included. Revealing again is harmless but costs gas.", hash);
+      else if (v.n > 0) sayReveal("ok", "Revealed " + plural(v.n, "token") + ".", hash);
+      else if (v.m > 0) sayReveal("warn", "No token could be revealed. " + plural(v.m, "token") + " had waited longer than about 27 hours and " + (v.m === 1 ? "was" : "were") + " given a new block; " + (v.m === 1 ? "it" : "they") + " will get a different flight. Press Reveal again after two blocks.", hash);
+      else sayReveal("warn", "This transaction revealed nothing: either nothing was ready yet, or someone else revealed first.", hash);
+    } finally { revealBusy = false; revealWait = false; buttons(); refresh(); }
+  }
+
+  // ---------- one token's details ----------
+  var showing = 0;
+  function fillFrame(id) {
+    var frame = $("d-frame"); frame.textContent = "";
+    if (G[id]) { var img = document.createElement("img"); img.alt = "The flight of Learned Flight number " + id + ": the paths of 32 flyers, coloured by speed"; img.src = svgUrl(G[id]); frame.appendChild(img); }
+    else frame.appendChild(el("span", view && id <= Number(view.revealed) ? (artOk ? "This flight is still being read." : "This flight is not shown.") : "Minted, and waiting to be revealed. It has no flight yet.", "note"));
+  }
+  async function onCell(ev) {
+    var id = Number(ev.currentTarget.dataset.id); showing = id;
+    $("d-title").textContent = "Learned Flight #" + id;
+    wanted[id] = true; want();
+    fillFrame(id);
+    $("d-owner").textContent = "…"; $("d-seed").textContent = "…";
+    $("d-link").href = EXPLORER + "/nft/" + ADDR + "/" + id;
+    $("dlg").showModal();
+    try {
+      var o = await read("eth_call", [{ to: ADDR, data: SEL.ownerOf + word(id) }, "latest"]);
+      if (o.length !== 66 || !/^0x0{24}/.test(o)) throw new Error("shape");
+      var owner = "0x" + o.slice(26);
+      if (showing === id) $("d-owner").textContent = owner + (account && owner === account ? " (you)" : "");
+    } catch (e) { if (showing === id) $("d-owner").textContent = "could not be confirmed just now"; }
+    try {
+      var seed = await read("eth_call", [{ to: ADDR, data: SEL.seedOf + word(id) }, "latest"]);
+      if (seed.length !== 66) throw new Error("shape");
+      if (showing === id) $("d-seed").textContent = /^0x0+$/.test(seed) ? "not fixed yet" : seed;
+    } catch (e) { if (showing === id) $("d-seed").textContent = "could not be confirmed just now"; }
+  }
+
+  // ---------- light or dark: follows the device unless the visitor chooses ----------
+  var THEME = "lf:theme", root = document.documentElement;
+  function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function themeLabel() { setText($("b-theme"), isDark() ? "Light mode" : "Dark mode"); }
+  try { var saved = localStorage.getItem(THEME); if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved); } catch (e) {}
+  themeLabel();
+  $("b-theme").addEventListener("click", function () {
+    var next = isDark() ? "light" : "dark";
+    root.setAttribute("data-theme", next); themeLabel();
+    try { localStorage.setItem(THEME, next); } catch (e) {}
+  });
+
+  // ---------- start ----------
+  var link = $("a-contract"); link.href = EXPLORER + "/address/" + ADDR; link.textContent = ADDR;
+  $("d-close").addEventListener("click", function () { $("dlg").close(); });
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("dlg").close(); });
+  $("w-cancel").addEventListener("click", function () { $("dlg-wallet").close(); });
+  $("g-no").addEventListener("click", function () { $("dlg-forget").close(); });
+  $("g-yes").addEventListener("click", function () {
+    $("dlg-forget").close();
+    if (!flow.state.rec || flow.state.busy) return;
+    render("s-mint", "warn", "forgetting", function (box) { box.appendChild(el("p", "Looking once more before forgetting…")); }, false);
+    var after = function () { buttons(); if (!$("b-mint").disabled) $("b-mint").focus(); else if (!$("b-connect").disabled) $("b-connect").focus(); };
+    flow.dismiss().then(after, after);
+  });
+  $("b-connect").addEventListener("click", connect);
+  $("b-mint").addEventListener("click", mintClick);
+  $("b-reveal").addEventListener("click", reveal);
+  window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) { flow.load(); buttons(); } });
+  window.addEventListener("beforeunload", function (e) { if (flow.state.rec) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { flow.load(); refresh(); } });
+  buildGrid();
+  flow.load();
+  buttons();
+  refresh();
+  setInterval(function () { if (!document.hidden && !flow.state.busy && !revealBusy && !refreshing) refresh(); }, 45000);
+})();
+</script>
+</body>
+</html>
